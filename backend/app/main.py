@@ -3,13 +3,29 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
-from app.database import get_engine
+from app.database import get_engine, Base
+from contextlib import asynccontextmanager
+from app.routers import user_router
+import app.models  # noqa: F401 - Base.metadata に全モデルを登録するため必須
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    engine = get_engine()
+    Base.metadata.create_all(bind=engine)
+    yield
+
+
+is_production = os.getenv("ENV") == "production"
 
 app = FastAPI(
     title="Flea Market API",
-    # 本番環境では Swagger UI を非公開にする（デバッグしたい間は ENV を設定しない）
-    docs_url="/docs" if os.getenv("ENV") != "production" else None,
+    lifespan=lifespan,
+    # 本番環境では Swagger UI と OpenAPI スキーマを非公開にする
+    docs_url=None if is_production else "/docs",
     redoc_url=None,
+    openapi_url=None if is_production else "/openapi.json",
 )
 
 # カンマ区切りで許可オリジンを指定（例: "http://localhost:5173,https://your-app.vercel.app"）
@@ -27,14 +43,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(user_router.router)
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
+    logger.exception("Unhandled exception: %s %s", request.method, request.url.path)
     return JSONResponse(
         status_code=500,
         content={"detail": "Internal Server Error"},
     )
-
 
 @app.get("/health")
 def health():
