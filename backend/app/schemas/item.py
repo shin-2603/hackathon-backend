@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
-
+from app.schemas.user import UserPublicResponse
 
 class ItemCreate(BaseModel):
     title: str = Field(..., min_length=1, max_length=200)
@@ -36,3 +36,6 @@ class ItemResponse(BaseModel):
     status: str
     created_at: datetime
     updated_at: datetime
+
+class ItemDetailResponse(ItemResponse):
+    seller: UserPublicResponse
