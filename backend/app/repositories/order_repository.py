@@ -1,5 +1,5 @@
 # app/repositories/order_repository.py
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.models.order import Order
 
