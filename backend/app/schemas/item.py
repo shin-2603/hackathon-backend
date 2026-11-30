@@ -2,7 +2,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.schemas.user import UserPublicResponse
 
 class ItemCreate(BaseModel):
@@ -16,6 +16,35 @@ class ItemCreate(BaseModel):
     color: str | None = Field(default=None, max_length=30)
     shipping_payer: Literal["seller", "buyer"] = "seller"
     image_url: str | None = Field(default=None, max_length=500)
+
+
+class ItemUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = Field(default=None, min_length=1)
+    price: int | None = Field(default=None, ge=1)
+    category: str | None = Field(default=None, min_length=1, max_length=50)
+    item_condition: str | None = Field(default=None, min_length=1, max_length=30)
+    brand: str | None = Field(default=None, max_length=100)
+    size: str | None = Field(default=None, max_length=30)
+    color: str | None = Field(default=None, max_length=30)
+    shipping_payer: Literal["seller", "buyer"] | None = None
+    image_url: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def reject_null_for_non_nullable_fields(self) -> "ItemUpdate":
+        non_nullable = (
+            "title",
+            "description",
+            "price",
+            "category",
+            "item_condition",
+            "shipping_payer",
+        )
+        for field_name in non_nullable:
+            if field_name in self.model_fields_set and getattr(self, field_name) is None:
+                raise ValueError(f"{field_name} cannot be null")
+        return self
+
 
 
 class ItemResponse(BaseModel):
@@ -62,3 +91,4 @@ class ItemListResponse(BaseModel):
     total: int
     limit: int
     offset: int
+

@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from dataclasses import dataclass
 from app.models.item import Item
 from app.repositories import item_repository, user_repository
-from app.schemas.item import ItemCreate, ItemSearchParams
+from app.schemas.item import ItemCreate, ItemSearchParams, ItemUpdate
 
 
 class SellerNotFoundError(Exception):
@@ -14,6 +14,13 @@ class ItemNotFoundError(Exception):
 
 class InvalidSearchParamsError(Exception):
     pass
+
+class ItemPermissionError(Exception):
+    pass
+
+class ItemNotEditableError(Exception):
+    pass
+
 
 @dataclass(frozen=True)
 class ItemSearchResult:
@@ -77,3 +84,32 @@ def search_items(db: Session, params: ItemSearchParams) -> ItemSearchResult:
         limit=normalized_params.limit,
         offset=normalized_params.offset,
     )
+
+def update_item(
+    db: Session,
+    item_id: int,
+    seller_uid: str,
+    item_in: ItemUpdate,
+) -> Item:
+    item = item_repository.get_by_id(db, item_id)
+    if item is None or item.status == "deleted":
+        raise ItemNotFoundError("Item not found")
+
+    if item.seller_uid != seller_uid:
+        raise ItemPermissionError("You do not have permission to edit this item")
+
+    if item.status != "on_sale":
+        raise ItemNotEditableError("Only items currently on sale can be edited")
+
+    update_data = item_in.model_dump(exclude_unset=True)
+    if not update_data:
+        return item
+
+    try:
+        item_repository.update(db, item, update_data)
+        db.commit()
+        db.refresh(item)
+        return item
+    except Exception:
+        db.rollback()
+        raise

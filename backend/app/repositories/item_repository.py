@@ -1,7 +1,7 @@
 # app/repositories/item_repository.py
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import or_
-
+from typing import Any
 from app.models.item import Item
 from app.schemas.item import ItemSearchParams
 
@@ -11,6 +11,10 @@ def create(db: Session, item: Item) -> Item:
     db.flush()
     return item
 
+def get_by_id(db: Session, item_id: int) -> Item | None:
+    return db.query(Item).filter(Item.id == item_id).first()
+
+
 def get_by_id_with_seller(db: Session, item_id: int) -> Item | None:
     return (
         db.query(Item)
@@ -18,6 +22,13 @@ def get_by_id_with_seller(db: Session, item_id: int) -> Item | None:
         .filter(Item.id == item_id)
         .first()
     )
+
+def update(db: Session, item: Item, update_data: dict[str, Any]) -> Item:
+    for field, value in update_data.items():
+        setattr(item, field, value)
+    db.flush()
+    return item
+
 
 def _escape_like(value: str) -> str:
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")

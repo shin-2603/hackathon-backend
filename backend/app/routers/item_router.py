@@ -4,9 +4,9 @@ from sqlalchemy.orm import Session
 from typing import Literal
 from app.auth import CurrentUser, get_current_user
 from app.database import get_db
-from app.schemas.item import ItemCreate, ItemResponse, ItemDetailResponse, ItemListResponse, ItemSearchParams
+from app.schemas.item import ItemCreate, ItemResponse, ItemDetailResponse, ItemListResponse, ItemSearchParams, ItemUpdate
 from app.services import item_service
-from app.services.item_service import SellerNotFoundError, ItemNotFoundError, SellerNotFoundError
+from app.services.item_service import SellerNotFoundError, ItemNotFoundError, InvalidSearchParamsError, ItemPermissionError, ItemNotEditableError
 
 router = APIRouter(prefix="/api/items", tags=["items"])
 
@@ -73,3 +73,20 @@ def get_item_detail(
         return item_service.get_item_detail(db, item_id)
     except ItemNotFoundError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+
+
+@router.patch("/{item_id}", response_model=ItemResponse)
+def update_item(
+    item_id: int,
+    item_in: ItemUpdate,
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        return item_service.update_item(db, item_id, current_user.uid, item_in)
+    except ItemNotFoundError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    except ItemPermissionError as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+    except ItemNotEditableError as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
