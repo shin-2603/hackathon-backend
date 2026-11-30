@@ -28,6 +28,14 @@ class SelfPurchaseError(Exception):
 class ItemAlreadySoldError(Exception):
     pass
 
+
+class OrderNotFoundError(Exception):
+    pass
+
+
+class OrderPermissionError(Exception):
+    pass
+
 @dataclass(frozen=True)
 class OrderListResult:
     items: list[Order]
@@ -99,3 +107,13 @@ def get_my_orders(
         limit=limit,
         offset=offset,
     )
+
+def get_order_detail(db: Session, order_id: int, requester_uid: str) -> Order:
+    order = order_repository.get_by_id_with_item(db, order_id)
+    if order is None:
+        raise OrderNotFoundError("Order not found")
+
+    if order.buyer_uid != requester_uid and order.item.seller_uid != requester_uid:
+        raise OrderPermissionError("You do not have permission to view this order")
+
+    return order

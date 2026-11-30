@@ -9,6 +9,16 @@ def create(db: Session, order: Order) -> Order:
     db.flush()
     return order
 
+def get_by_id_with_item(db: Session, order_id: int) -> Order | None:
+    return (
+        db.query(Order)
+        .options(joinedload(Order.item))
+        .filter(Order.id == order_id)
+        .first()
+    )
+
+
+
 def get_by_buyer_uid(
     db: Session,
     buyer_uid: str,
