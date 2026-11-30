@@ -1,6 +1,6 @@
 # app/services/item_service.py
 from sqlalchemy.orm import Session
-
+from dataclasses import dataclass
 from app.models.item import Item
 from app.repositories import item_repository, user_repository
 from app.schemas.item import ItemCreate, ItemSearchParams
