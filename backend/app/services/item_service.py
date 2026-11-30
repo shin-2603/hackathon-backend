@@ -21,6 +21,8 @@ class ItemPermissionError(Exception):
 class ItemNotEditableError(Exception):
     pass
 
+class ItemNotDeletableError(Exception):
+    pass
 
 @dataclass(frozen=True)
 class ItemSearchResult:
@@ -110,6 +112,28 @@ def update_item(
         db.commit()
         db.refresh(item)
         return item
+    except Exception:
+        db.rollback()
+        raise
+
+def delete_item(
+    db: Session,
+    item_id: int,
+    seller_uid: str,
+) -> None:
+    try:
+        item = item_repository.get_by_id_for_update(db, item_id)
+        if item is None or item.status == "deleted":
+            raise ItemNotFoundError("Item not found")
+
+        if item.seller_uid != seller_uid:
+            raise ItemPermissionError("You do not have permission to delete this item")
+
+        if item.status != "on_sale":
+            raise ItemNotDeletableError("Only items currently on sale can be deleted")
+
+        item_repository.soft_delete(db, item)
+        db.commit()
     except Exception:
         db.rollback()
         raise

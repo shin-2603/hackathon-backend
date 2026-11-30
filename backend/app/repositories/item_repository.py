@@ -14,6 +14,13 @@ def create(db: Session, item: Item) -> Item:
 def get_by_id(db: Session, item_id: int) -> Item | None:
     return db.query(Item).filter(Item.id == item_id).first()
 
+def get_by_id_for_update(db: Session, item_id: int) -> Item | None:
+    return (
+        db.query(Item)
+        .filter(Item.id == item_id)
+        .with_for_update()
+        .first()
+    )
 
 def get_by_id_with_seller(db: Session, item_id: int) -> Item | None:
     return (
@@ -29,6 +36,11 @@ def update(db: Session, item: Item, update_data: dict[str, Any]) -> Item:
     db.flush()
     return item
 
+def soft_delete(db: Session, item: Item) -> Item:
+    item.status = "deleted"
+    db.flush()
+    return item
+    
 
 def _escape_like(value: str) -> str:
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
