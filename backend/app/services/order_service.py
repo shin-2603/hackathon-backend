@@ -1,7 +1,7 @@
 # app/services/order_service.py
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-
+from dataclasses import dataclass
 from app.models.order import Order
 from app.models.user_action import UserAction
 from app.repositories import (
