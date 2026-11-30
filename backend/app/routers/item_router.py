@@ -1,5 +1,5 @@
 # app/routers/item_router.py
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from typing import Literal
 from app.auth import CurrentUser, get_current_user

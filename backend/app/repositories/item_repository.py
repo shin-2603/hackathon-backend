@@ -1,6 +1,6 @@
 # app/repositories/item_repository.py
 from sqlalchemy.orm import Session, joinedload
-
+from sqlalchemy import or_
 
 from app.models.item import Item
 from app.schemas.item import ItemSearchParams
