@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import os
 
 from fastapi import Depends, Header, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer, APIKeyHeader
 import firebase_admin
 from firebase_admin import auth as firebase_auth
 

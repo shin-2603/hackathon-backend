@@ -11,7 +11,8 @@ from app.services.order_service import (
     ItemAlreadySoldError,
     OrderItemNotFoundError,
     SelfPurchaseError,
-    OrderPermissionError
+    OrderPermissionError,
+    OrderNotFoundError
 )
 
 router = APIRouter(prefix="/api/orders", tags=["orders"])
