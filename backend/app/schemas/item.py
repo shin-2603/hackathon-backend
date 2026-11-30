@@ -39,3 +39,26 @@ class ItemResponse(BaseModel):
 
 class ItemDetailResponse(ItemResponse):
     seller: UserPublicResponse
+
+class ItemSearchParams(BaseModel):
+    q: str | None = Field(default=None, max_length=100)
+    category: str | None = Field(default=None, max_length=50)
+    min_price: int | None = Field(default=None, ge=0)
+    max_price: int | None = Field(default=None, ge=0)
+    item_condition: str | None = Field(default=None, max_length=30)
+    brand: str | None = Field(default=None, max_length=100)
+    size: str | None = Field(default=None, max_length=30)
+    color: str | None = Field(default=None, max_length=30)
+    shipping_payer: Literal["seller", "buyer"] | None = None
+    seller_uid: str | None = Field(default=None, max_length=128)
+    status: Literal["on_sale", "sold", "all"] = "on_sale"
+    sort: Literal["latest", "price_asc", "price_desc"] = "latest"
+    limit: int = Field(default=20, ge=1, le=100)
+    offset: int = Field(default=0, ge=0)
+
+
+class ItemListResponse(BaseModel):
+    items: list[ItemResponse]
+    total: int
+    limit: int
+    offset: int

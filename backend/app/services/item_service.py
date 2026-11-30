@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.models.item import Item
 from app.repositories import item_repository, user_repository
-from app.schemas.item import ItemCreate
+from app.schemas.item import ItemCreate, ItemSearchParams
 
 
 class SellerNotFoundError(Exception):
@@ -12,6 +12,15 @@ class SellerNotFoundError(Exception):
 class ItemNotFoundError(Exception):
     pass
 
+class InvalidSearchParamsError(Exception):
+    pass
+
+@dataclass(frozen=True)
+class ItemSearchResult:
+    items: list[Item]
+    total: int
+    limit: int
+    offset: int
 
 def create_item(db: Session, seller_uid: str, item_in: ItemCreate) -> Item:
     if user_repository.get_by_uid(db, seller_uid) is None:
@@ -47,3 +56,24 @@ def get_item_detail(db: Session, item_id: int) -> Item:
     if item is None or item.status == "deleted":
         raise ItemNotFoundError("Item not found")
     return item
+
+def search_items(db: Session, params: ItemSearchParams) -> ItemSearchResult:
+    if (
+        params.min_price is not None
+        and params.max_price is not None
+        and params.min_price > params.max_price
+    ):
+        raise InvalidSearchParamsError("min_price must be less than or equal to max_price")
+
+    normalized_q = params.q.strip() if params.q is not None else None
+    normalized_params = params.model_copy(
+        update={"q": normalized_q if normalized_q else None}
+    )
+
+    items, total = item_repository.search(db, normalized_params)
+    return ItemSearchResult(
+        items=items,
+        total=total,
+        limit=normalized_params.limit,
+        offset=normalized_params.offset,
+    )
