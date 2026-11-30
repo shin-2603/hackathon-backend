@@ -31,6 +31,30 @@ def create_order(
     except ItemAlreadySoldError as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
 
+
+@router.get("/me", response_model=OrderListResponse)
+def get_my_orders(
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    current_user: CurrentUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        result = order_service.get_my_orders(
+            db,
+            buyer_uid=current_user.uid,
+            limit=limit,
+            offset=offset,
+        )
+        return {
+            "items": result.items,
+            "total": result.total,
+            "limit": result.limit,
+            "offset": result.offset,
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+"""
 @router.get("/me", response_model=OrderListResponse)
 def get_my_orders(
     limit: int = Query(default=20, ge=1, le=100),
@@ -48,4 +72,5 @@ def get_my_orders(
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
+"""
 
