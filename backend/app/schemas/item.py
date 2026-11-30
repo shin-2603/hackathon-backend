@@ -87,6 +87,7 @@ class ItemSearchParams(BaseModel):
 
 
 class ItemListResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
     items: list[ItemResponse]
     total: int
     limit: int

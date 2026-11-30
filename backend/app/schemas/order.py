@@ -22,6 +22,7 @@ class OrderDetailResponse(OrderResponse):
 
 
 class OrderListResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
     items: list[OrderDetailResponse]
     total: int
     limit: int
