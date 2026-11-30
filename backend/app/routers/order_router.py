@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.auth import CurrentUser, get_current_user
 from app.database import get_db
-from app.schemas.order import OrderCreate, OrderResponse
+from app.schemas.order import OrderCreate, OrderResponse, OrderListResponse
 from app.services import order_service
 from app.services.order_service import (
     BuyerNotFoundError,
