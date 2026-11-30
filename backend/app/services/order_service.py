@@ -28,6 +28,13 @@ class SelfPurchaseError(Exception):
 class ItemAlreadySoldError(Exception):
     pass
 
+@dataclass(frozen=True)
+class OrderListResult:
+    items: list[Order]
+    total: int
+    limit: int
+    offset: int
+
 
 def create_order(db: Session, buyer_uid: str, order_in: OrderCreate) -> Order:
     try:
@@ -70,3 +77,25 @@ def create_order(db: Session, buyer_uid: str, order_in: OrderCreate) -> Order:
     except Exception:
         db.rollback()
         raise
+
+def get_my_orders(
+    db: Session,
+    buyer_uid: str,
+    limit: int = 20,
+    offset: int = 0,
+) -> OrderListResult:
+    if limit < 1 or offset < 0:
+        raise ValueError("Invalid pagination parameters")
+
+    orders, total = order_repository.get_by_buyer_uid(
+        db,
+        buyer_uid=buyer_uid,
+        limit=limit,
+        offset=offset,
+    )
+    return OrderListResult(
+        items=orders,
+        total=total,
+        limit=limit,
+        offset=offset,
+    )

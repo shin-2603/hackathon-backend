@@ -2,7 +2,7 @@
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
-
+from app.schemas.item import ItemResponse
 
 class OrderCreate(BaseModel):
     item_id: int = Field(..., ge=1)
@@ -16,3 +16,13 @@ class OrderResponse(BaseModel):
     buyer_uid: str
     price_at_purchase: int
     created_at: datetime
+
+class OrderDetailResponse(OrderResponse):
+    item: ItemResponse
+
+
+class OrderListResponse(BaseModel):
+    items: list[OrderDetailResponse]
+    total: int
+    limit: int
+    offset: int
