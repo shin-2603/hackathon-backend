@@ -6,7 +6,8 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from app.database import get_engine, Base
 from contextlib import asynccontextmanager
-from app.routers import user_router, item_router, order_router, user_action_router
+from app.routers import user_router, item_router, order_router, user_action_router, recommendation_router
+
 import app.models  # noqa: F401 - Base.metadata に全モデルを登録するため必須
 logger = logging.getLogger(__name__)
 
@@ -48,6 +49,7 @@ app.include_router(user_router.router)
 app.include_router(item_router.router)
 app.include_router(order_router.router)
 app.include_router(user_action_router.router)
+app.include_router(recommendation_router.router)
 
 
 @app.exception_handler(Exception)
