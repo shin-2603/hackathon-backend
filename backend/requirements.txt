@@ -3,6 +3,12 @@ uvicorn[standard]>=0.32.0
 sqlalchemy>=2.0.36
 pymysql>=1.1.1
 cryptography>=43.0.0
+numpy>=2.4.6
+pandas>=2.2.3
+scipy>=1.16.3
+scikit-learn>=1.6.1
+lightgbm>=4.6.0
+joblib>=1.6.0
 # 以下は機能追加時に有効化
 firebase-admin>=6.6.0
 # google-genai>=1.0.0
