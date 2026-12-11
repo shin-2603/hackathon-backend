@@ -63,10 +63,10 @@ def get_current_user(
 # app/auth.py（末尾に追記）
 def get_current_user_optional(
     credentials: HTTPAuthorizationCredentials | None = Depends(security),
-    x_debug_uid: str | None = Depends(debug_uid_header),
+    x_debug_uid: str | None = Header(default=None, alias="X-Debug-Uid"),
 ) -> CurrentUser | None:
     if os.getenv("ENV") == "local" and x_debug_uid:
-        return CurrentUser(uid=x_debug_uid, email=None)
+        return CurrentUser(uid=x_debug_uid, email=x_debug_email)
 
     if credentials is None or not credentials.credentials:
         return None
