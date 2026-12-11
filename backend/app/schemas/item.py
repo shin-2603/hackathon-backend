@@ -5,6 +5,19 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
 from app.schemas.user import UserPublicResponse
 
+def _validate_image_url(value: str | None) -> str | None:
+    if value is None:
+        return None
+    stripped = value.strip()
+    if not stripped:
+        return None
+    if not (
+        stripped.startswith("https://")
+        or stripped.startswith("http://")
+        or stripped.startswith("/uploads/")
+    ):
+        raise ValueError("image_url must start with https://, http://, or /uploads/")
+    return stripped
 
 class ItemImageUploadResponse(BaseModel):
     image_url: str
@@ -21,6 +34,10 @@ class ItemCreate(BaseModel):
     shipping_payer: Literal["seller", "buyer"] = "seller"
     image_url: str | None = Field(default=None, max_length=500)
 
+    @field_validator("image_url")
+    @classmethod
+    def validate_image_url(cls, v: str | None) -> str | None:
+        return _validate_image_url(v)
 
 class ItemUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
@@ -48,7 +65,10 @@ class ItemUpdate(BaseModel):
             if field_name in self.model_fields_set and getattr(self, field_name) is None:
                 raise ValueError(f"{field_name} cannot be null")
         return self
-
+    @field_validator("image_url")
+    @classmethod
+    def validate_image_url(cls, v: str | None) -> str | None:
+        return _validate_image_url(v)
 
 
 class ItemResponse(BaseModel):
@@ -65,7 +85,7 @@ class ItemResponse(BaseModel):
     size: str | None
     color: str | None
     shipping_payer: str
-    image_url: str | None
+    image_url: str | None = None
     status: str
     created_at: datetime
     updated_at: datetime

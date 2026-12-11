@@ -5,6 +5,10 @@ from app.models.item import Item
 from app.repositories import item_repository, user_repository
 from app.schemas.item import ItemCreate, ItemSearchParams, ItemUpdate
 from app.storage import gcs
+import uuid
+from fastapi import UploadFile
+
+from app import storage
 
 class SellerNotFoundError(Exception):
     pass
@@ -34,27 +38,51 @@ ALLOWED_IMAGE_TYPES: dict[str, str] = {
 }
 MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024  # 5MB
 
-def upload_item_image(
-    file_bytes: bytes,
-    content_type: str | None,
-    user_uid: str,
-) -> str:
+class InvalidImageTypeError(Exception):
+    pass
+
+
+class ImageTooLargeError(Exception):
+    pass
+
+
+class ImageUploadError(Exception):
+    pass
+
+
+def _matches_magic_bytes(content_type: str, data: bytes) -> bool:
+    if content_type == "image/jpeg":
+        return data.startswith(b"\xff\xd8\xff")
+    if content_type == "image/png":
+        return data.startswith(b"\x89PNG\r\n\x1a\n")
+    if content_type == "image/webp":
+        return len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+    return False
+
+
+def upload_item_image(file: UploadFile) -> str:
+    content_type = file.content_type or ""
     if content_type not in ALLOWED_IMAGE_TYPES:
-        raise InvalidImageError("Only JPEG, PNG, and WebP images are supported")
+        raise InvalidImageTypeError("Only JPEG, PNG, and WebP images are allowed")
 
-    if len(file_bytes) == 0:
-        raise InvalidImageError("Uploaded file is empty")
+    # メモリ過消費を防ぐため上限 + 1 バイトだけ読み込む
+    data = file.file.read(MAX_IMAGE_SIZE_BYTES + 1)
+    if not data:
+        raise InvalidImageTypeError("Uploaded image file is empty")
+    if len(data) > MAX_IMAGE_SIZE_BYTES:
+        raise ImageTooLargeError("Image size must be 5MB or less")
 
-    if len(file_bytes) > MAX_IMAGE_SIZE_BYTES:
-        raise InvalidImageError("Image size must be 5MB or less")
+    if not _matches_magic_bytes(content_type, data):
+        raise InvalidImageTypeError("File content does not match the declared image format")
 
-    extension = ALLOWED_IMAGE_TYPES[content_type]
-    return gcs.upload_item_image(
-        file_bytes=file_bytes,
-        content_type=content_type,
-        extension=extension,
-        user_uid=user_uid,
-    )
+    ext = ALLOWED_IMAGE_TYPES[content_type]
+    object_path = f"items/{uuid.uuid4().hex}{ext}"
+
+    try:
+        return storage.upload_bytes(object_path=object_path, data=data, content_type=content_type)
+    except Exception as e:
+        raise ImageUploadError("Failed to upload image to storage") from e
+        
 
 @dataclass(frozen=True)
 class ItemSearchResult:

@@ -41,3 +41,4 @@ class Item(Base):
     seller = relationship("User", back_populates="items")
     order = relationship("Order", back_populates="item", uselist=False)
     actions = relationship("UserAction", back_populates="item")
+    

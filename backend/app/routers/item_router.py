@@ -7,6 +7,11 @@ from app.database import get_db
 from app.schemas.item import ItemCreate, ItemResponse, ItemDetailResponse, ItemListResponse, ItemSearchParams, ItemUpdate
 from app.services import item_service
 from app.services.item_service import SellerNotFoundError, ItemNotFoundError, InvalidSearchParamsError, ItemPermissionError, ItemNotEditableError, ItemNotDeletableError
+from app.services.item_service import (
+    ImageTooLargeError,
+    ImageUploadError,
+    InvalidImageTypeError,
+)
 
 router = APIRouter(prefix="/api/items", tags=["items"])
 
@@ -64,6 +69,27 @@ def create_item(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
 
 
+@router.post(
+    "/image",
+    response_model=ItemImageUploadResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def upload_item_image(
+    file: UploadFile = File(...),
+    current_user: CurrentUser = Depends(get_current_user),
+):
+    try:
+        image_url = item_service.upload_item_image(file)
+        return {"image_url": image_url}
+    except InvalidImageTypeError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    except ImageTooLargeError as e:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail=str(e))
+    except ImageUploadError as e:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(e))
+
+
+
 @router.get("/{item_id}", response_model=ItemDetailResponse)
 def get_item_detail(
     item_id: int,
@@ -105,3 +131,4 @@ def delete_item(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
     except ItemNotDeletableError as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
+

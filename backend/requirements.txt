@@ -12,4 +12,5 @@ joblib>=1.6.0
 # 以下は機能追加時に有効化
 firebase-admin>=6.6.0
 # google-genai>=1.0.0
-# python-multipart>=0.0.17
+python-multipart>=0.0.9
+google-cloud-storage>=2.18.0
