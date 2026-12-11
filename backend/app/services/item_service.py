@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from app.models.item import Item
 from app.repositories import item_repository, user_repository
 from app.schemas.item import ItemCreate, ItemSearchParams, ItemUpdate
-
+from app.storage import gcs
 
 class SellerNotFoundError(Exception):
     pass
@@ -23,6 +23,38 @@ class ItemNotEditableError(Exception):
 
 class ItemNotDeletableError(Exception):
     pass
+
+class InvalidImageError(Exception):
+    pass
+
+ALLOWED_IMAGE_TYPES: dict[str, str] = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+}
+MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024  # 5MB
+
+def upload_item_image(
+    file_bytes: bytes,
+    content_type: str | None,
+    user_uid: str,
+) -> str:
+    if content_type not in ALLOWED_IMAGE_TYPES:
+        raise InvalidImageError("Only JPEG, PNG, and WebP images are supported")
+
+    if len(file_bytes) == 0:
+        raise InvalidImageError("Uploaded file is empty")
+
+    if len(file_bytes) > MAX_IMAGE_SIZE_BYTES:
+        raise InvalidImageError("Image size must be 5MB or less")
+
+    extension = ALLOWED_IMAGE_TYPES[content_type]
+    return gcs.upload_item_image(
+        file_bytes=file_bytes,
+        content_type=content_type,
+        extension=extension,
+        user_uid=user_uid,
+    )
 
 @dataclass(frozen=True)
 class ItemSearchResult:

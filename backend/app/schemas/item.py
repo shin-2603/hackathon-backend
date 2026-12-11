@@ -2,8 +2,12 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
 from app.schemas.user import UserPublicResponse
+
+
+class ItemImageUploadResponse(BaseModel):
+    image_url: str
 
 class ItemCreate(BaseModel):
     title: str = Field(..., min_length=1, max_length=200)
