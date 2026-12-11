@@ -27,3 +27,4 @@ def upload_bytes(object_path: str, data: bytes, content_type: str) -> str:
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_bytes(data)
     return f"{LOCAL_PUBLIC_BASE_URL}/uploads/{object_path}"
+    
