@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from app.models.item import Item
 from app.repositories import item_repository, user_repository
 from app.schemas.item import ItemCreate, ItemSearchParams, ItemUpdate
-from app.storage import gcs
+
 import uuid
 from fastapi import UploadFile
 
@@ -82,7 +82,7 @@ def upload_item_image(file: UploadFile) -> str:
         return storage.upload_bytes(object_path=object_path, data=data, content_type=content_type)
     except Exception as e:
         raise ImageUploadError("Failed to upload image to storage") from e
-        
+
 
 @dataclass(frozen=True)
 class ItemSearchResult:
