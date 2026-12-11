@@ -5,6 +5,7 @@ from typing import Literal
 from app.auth import CurrentUser, get_current_user
 from app.database import get_db
 from app.schemas.item import ItemCreate, ItemResponse, ItemDetailResponse, ItemListResponse, ItemSearchParams, ItemUpdate
+from app.schemas.item import ItemImageUploadResponse
 from app.services import item_service
 from app.services.item_service import SellerNotFoundError, ItemNotFoundError, InvalidSearchParamsError, ItemPermissionError, ItemNotEditableError, ItemNotDeletableError
 from app.services.item_service import (
